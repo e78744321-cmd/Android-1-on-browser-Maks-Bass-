@@ -1,0 +1,64 @@
+
+name: Build Android 1 Web
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install flask
+
+      - name: Prepare project
+        run: |
+          mkdir -p output
+          if [ -f app.py ]; then
+            cp app.py output/
+          fi
+          if [ -d templates ]; then
+            cp -r templates output/
+          fi
+          if [ -d static ]; then
+            cp -r static output/
+          fi
+          if [ -f requirements.txt ]; then
+            cp requirements.txt output/
+          fi
+
+      - name: Check Python
+        run: |
+          if [ -f output/app.py ]; then
+            python -m py_compile output/app.py
+          else
+            echo "app.py not found"
+          fi
+
+      - name: Create ZIP
+        run: |
+          cd output
+          zip -r ../MAX-Android-1-Web.zip .
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MAX-Android-1-Web
+          path: MAX-Android-1-Web.zip
+          if-no-files-found: error
+          
